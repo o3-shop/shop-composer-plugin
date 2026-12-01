@@ -42,6 +42,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
     public const DISTRIBUTION_FILE_EXTENSION_MARK = '.dist';
     public const SHOP_SOURCE_SETUP_DIRECTORY = 'Setup';
     public const BOOTSTRAP_FILE = 'bootstrap.php';
+    public const SKIP_SOURCE_OVERWRITE_ENV = 'O3SHOP_SKIP_SOURCE_OVERWRITE';
     public const HTACCESS_FILTER = '**/.htaccess';
     public const ROBOTS_EXCLUSION_FILTER = '**/robots.txt';
     public const SETUP_FILES_FILTER = self::SHOP_SOURCE_SETUP_DIRECTORY
@@ -85,7 +86,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
 
         $bootstrapChanged = $this->bootstrapFileChanged($packagePath);
 
-        if ($this->askQuestionIfNotInstalled($question)) {
+        if ($this->shouldOverwriteShopSource($question)) {
             $this->writeCopyingMessage();
             $this->copyPackage($packagePath);
             if ($bootstrapChanged) {
@@ -99,6 +100,38 @@ class ShopPackageInstaller extends AbstractPackageInstaller
             }
             $this->writeSkippedMessage();
         }
+    }
+
+    /**
+     * Interactive runs keep the question. A non-interactive run (CI, deploy
+     * scripts, --no-interaction) overwrites: answering the question with its
+     * default "N" left source/ on the previous shop version. Project files
+     * (config.inc.php, .env, .htaccess, robots.txt, favicon, offline page,
+     * Setup) are only ever copied when missing. O3SHOP_SKIP_SOURCE_OVERWRITE=1
+     * keeps the old behaviour.
+     */
+    private function shouldOverwriteShopSource(string $question): bool
+    {
+        if ($this->getIO()->isInteractive()) {
+            return $this->askQuestionIfNotInstalled($question);
+        }
+
+        if (getenv(self::SKIP_SOURCE_OVERWRITE_ENV)) {
+            $this->getIO()->write(
+                '<warning>' . self::SKIP_SOURCE_OVERWRITE_ENV . ' is set: ' . $this->getTargetDirectoryOfShopSource()
+                . ' keeps the files of the previous shop version.</warning>'
+            );
+
+            return false;
+        }
+
+        $this->getIO()->write(
+            'Non-interactive update: overwriting the shop files in ' . $this->getTargetDirectoryOfShopSource()
+            . ' (config.inc.php, .env, .htaccess and robots.txt are kept). Set '
+            . self::SKIP_SOURCE_OVERWRITE_ENV . '=1 to skip.'
+        );
+
+        return true;
     }
 
     /**
