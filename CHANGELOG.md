@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## unreleased
 
+### Changed
+- Allow `o3-shop/shop-ce` 2.x, so O3-Shop 2.0 can be installed with this plugin.
+
 ### Fixed
 - Generate the default project configuration in a dedicated PHP subprocess so a
   single `composer update` succeeds when o3-shop/shop-ce upgrades itself. The
