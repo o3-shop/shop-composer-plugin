@@ -133,7 +133,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      */
     public function rewriteLegacyModuleAutoload(): void
     {
-        if (!$this->packageInstallerTrigger->isPublicLayout()) {
+        // read from composer.json, not from the trigger: while the plugin updates itself the trigger
+        // instance can still be the previous version's class
+        $settings = $this->composer->getPackage()->getExtra()[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_ROOT] ?? [];
+        if (($settings[PackageInstallerTrigger::SETTING_LAYOUT] ?? null) !== PackageInstallerTrigger::LAYOUT_PUBLIC) {
             return;
         }
 

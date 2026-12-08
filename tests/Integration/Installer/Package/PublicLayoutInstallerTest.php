@@ -48,6 +48,8 @@ class PublicLayoutInstallerTest extends TestCase
             "$shop/dist/setup/index.php" => '<?php // setup stub',
             "$shop/source/.htaccess" => 'RewriteEngine On',
             "$shop/source/robots.txt" => 'User-agent: *',
+            "$shop/source/tmp/.htaccess" => 'Require all denied',
+            "$shop/source/log/.htaccess" => 'Require all denied',
             "$shop/source/Setup/.env.dist" => 'O3SHOP_CONF_DBHOST="<dbHost>"',
             "$shop/source/out/admin/src/style.css" => 'body{}',
             "$shop/source/out/pictures/master/nopic.jpg" => 'jpg',
@@ -77,6 +79,9 @@ class PublicLayoutInstallerTest extends TestCase
         $this->assertFileExists($this->root . '/public/admin/index.php');
         $this->assertFileExists($this->root . '/public/.htaccess');
         $this->assertFileExists($this->root . '/public/robots.txt');
+        $this->assertStringEqualsFile($this->root . '/public/tmp/.htaccess', 'Require all denied', 'legacy protection kept');
+        $this->assertStringEqualsFile($this->root . '/public/log/.htaccess', 'Require all denied');
+        $this->assertFileDoesNotExist($this->root . '/public/cache/.htaccess', 'only what the shop ships');
         $this->assertFileExists($this->root . '/public/out/pictures/master/nopic.jpg');
         $this->assertLinksTo('../../vendor/o3-shop/shop-ce/source/out/admin', 'public/out/admin');
         $this->assertFileExists($this->root . '/public/out/admin/src/style.css');

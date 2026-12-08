@@ -40,6 +40,12 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
     /** Writable directories with default files (placeholder pictures, deny .htaccess). */
     private const WRITABLE_OUT_DIRECTORIES = ['pictures', 'media', 'downloads'];
 
+    /**
+     * The legacy docroot denied web access to these through .htaccess. Code that still writes below the shop
+     * base path (now public/) keeps that protection.
+     */
+    private const DENIED_DIRECTORIES = ['tmp', 'log', 'cache'];
+
     public function isInstalled()
     {
         return is_link($this->getProjectPath('public/out/admin'));
@@ -80,6 +86,12 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
 
         foreach (self::PUBLIC_FILES as $file) {
             $this->copyIfMissing(Path::join($shopSource, $file), Path::join($public, $file));
+        }
+        foreach (self::DENIED_DIRECTORIES as $directory) {
+            $this->copyIfMissing(
+                Path::join($shopSource, $directory, '.htaccess'),
+                Path::join($public, $directory, '.htaccess')
+            );
         }
         foreach (self::WRITABLE_OUT_DIRECTORIES as $directory) {
             $target = Path::join($public, 'out', $directory);
