@@ -61,6 +61,7 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
 
     private function publish(string $packagePath): void
     {
+        $this->assertPublicLayoutIsSupported($packagePath);
         $fileSystem = new Filesystem();
         $shopSource = Path::join($packagePath, self::SHOP_SOURCE_DIRECTORY);
         $public = $this->getProjectPath('public');
@@ -120,6 +121,20 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
         $environmentFile = $this->getProjectPath(self::ENVIRONMENT_FILE);
 
         return !is_file($environmentFile) || str_contains((string) file_get_contents($environmentFile), '<dbHost>');
+    }
+
+    /**
+     * Older shop-ce releases know only source/; a half-published public/ would break the shop.
+     */
+    private function assertPublicLayoutIsSupported(string $packagePath): void
+    {
+        if (!is_file(Path::join($packagePath, 'dist', 'public', 'index.php'))) {
+            throw new \RuntimeException(
+                'The public layout ("extra": {"oxideshop": {"layout": "public"}}) needs a release of '
+                . 'o3-shop/shop-ce (and o3-shop/shop-facts, o3-shop/shop-db-views-generator) that supports it. '
+                . 'Update them or remove the layout setting.'
+            );
+        }
     }
 
     private function copyIfMissing(string $source, string $target): void

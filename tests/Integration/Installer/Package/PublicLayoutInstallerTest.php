@@ -142,6 +142,16 @@ class PublicLayoutInstallerTest extends TestCase
         $this->assertLinksTo('../vendor/o3-shop/wave-theme', 'themes/wave-theme');
     }
 
+    public function testShopWithoutPublicLayoutSupportIsRefused(): void
+    {
+        (new Filesystem())->remove($this->root . '/vendor/o3-shop/shop-ce/dist');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('o3-shop/shop-ce');
+
+        $this->getShopInstaller()->install($this->root . '/vendor/o3-shop/shop-ce');
+    }
+
     private function getShopInstaller(): PublicShopPackageInstaller
     {
         return new PublicShopPackageInstaller(new NullIO(), $this->root, new Package('o3-shop/shop-ce', '2.0.0', '2.0.0'));
