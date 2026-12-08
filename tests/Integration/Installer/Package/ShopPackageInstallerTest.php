@@ -81,8 +81,9 @@ class ShopPackageInstallerTest extends AbstractShopPackageInstallerTest
         );
     }
 
-    public function testShopInstallProcessCopiesConfigFileIfItDoesNotExist()
+    public function testShopInstallProcessDoesNotCreateConfigIncPhp()
     {
+        // from shop 2.0 the configuration comes from .env only (o3-shop/o3-shop#304)
         $this->setupVirtualProjectRoot('vendor/test-vendor/test-package/source', [
             'index.php' => '<?php',
             'config.inc.php.dist' => 'dist',
@@ -91,29 +92,7 @@ class ShopPackageInstallerTest extends AbstractShopPackageInstallerTest
         $installer = $this->getPackageInstaller();
         $installer->install($this->getVirtualFileSystemRootPath('vendor/test-vendor/test-package'));
 
-        $this->assertVirtualFileEquals(
-            'vendor/test-vendor/test-package/source/config.inc.php.dist',
-            'source/config.inc.php'
-        );
-    }
-
-    public function testShopInstallProcessDoesNotCopyConfigFileIfItAlreadyExists()
-    {
-        $this->setupVirtualProjectRoot('vendor/test-vendor/test-package/source', [
-            'index.php' => '<?php',
-            'config.inc.php.dist' => 'dist',
-        ]);
-        $this->setupVirtualProjectRoot('source', [
-            'config.inc.php' => 'old',
-        ]);
-
-        $installer = $this->getPackageInstaller();
-        $installer->install($this->getVirtualFileSystemRootPath('vendor/test-vendor/test-package'));
-
-        $this->assertVirtualFileNotEquals(
-            'vendor/test-vendor/test-package/source/config.inc.php.dist',
-            'source/config.inc.php'
-        );
+        $this->assertVirtualFileNotExists('source/config.inc.php');
     }
 
     public function testShopInstallProcessDoesNotCopyFilteredClasses()

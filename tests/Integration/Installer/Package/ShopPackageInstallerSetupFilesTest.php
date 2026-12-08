@@ -29,8 +29,7 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
     {
         $this->setupVirtualProjectRoot('vendor/test-vendor/test-package/source', [
             'index.php' => '<?php',
-            'config.inc.php.dist' => 'dist',
-            'Setup/index.php' => '<?php'
+                        'Setup/index.php' => '<?php'
         ]);
 
         $installer = $this->getPackageInstaller();
@@ -46,8 +45,7 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
     {
         $this->setupVirtualProjectRoot('vendor/test-vendor/test-package/source', [
             'index.php' => '<?php',
-            'config.inc.php.dist' => 'dist',
-            'Setup/index.php' => '<?php'
+                        'Setup/index.php' => '<?php'
         ]);
         $this->setupVirtualProjectRoot('source', [
             'Setup/index.php' => 'Old index file'
@@ -68,8 +66,8 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
             'index.php' => '<?php',
             'Setup/index.php' => '<?php'
         ]);
-        $this->setupVirtualProjectRoot('source', [
-            'config.inc.php' => $this->getNonConfiguredConfigFileContents(),
+        $this->setupVirtualProjectRoot('', [
+            '.env' => $this->getNonConfiguredConfigFileContents(),
         ]);
 
         $installer = $this->getPackageInstaller();
@@ -87,9 +85,9 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
             'index.php' => '<?php',
             'Setup/index.php' => '<?php'
         ]);
-        $this->setupVirtualProjectRoot('source', [
-            'config.inc.php' => $this->getNonConfiguredConfigFileContents(),
-            'Setup/index.php' => 'Old index file'
+        $this->setupVirtualProjectRoot('', [
+            '.env' => $this->getNonConfiguredConfigFileContents(),
+            'source/Setup/index.php' => 'Old index file'
         ]);
 
         $installer = $this->getPackageInstaller();
@@ -107,8 +105,8 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
             'index.php' => '<?php',
             'Setup/index.php' => '<?php'
         ]);
-        $this->setupVirtualProjectRoot('source', [
-            'config.inc.php' => $this->getConfiguredConfigFileContents(),
+        $this->setupVirtualProjectRoot('', [
+            '.env' => $this->getConfiguredConfigFileContents(),
         ]);
 
         $installer = $this->getPackageInstaller();
@@ -123,9 +121,9 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
             'index.php' => '<?php',
             'Setup/index.php' => '<?php'
         ]);
-        $this->setupVirtualProjectRoot('source', [
-            'config.inc.php' => $this->getConfiguredConfigFileContents(),
-            'Setup/index.php' => 'Old index file'
+        $this->setupVirtualProjectRoot('', [
+            '.env' => $this->getConfiguredConfigFileContents(),
+            'source/Setup/index.php' => 'Old index file'
         ]);
 
         $installer = $this->getPackageInstaller();
@@ -139,31 +137,29 @@ class ShopPackageInstallerSetupFilesTest extends AbstractShopPackageInstallerTes
 
     protected function getNonConfiguredConfigFileContents()
     {
-        return  <<<'EOT'
-    $this->dbType = 'pdo_mysql';
-    $this->dbHost = '<dbHost>';
-    $this->dbPort  = 3306;
-    $this->dbName = '<dbName>';
-    $this->dbUser = '<dbUser>';
-    $this->dbPwd  = '<dbPwd>';
-    $this->sShopURL     = '<sShopURL>';
-    $this->sShopDir     = '<sShopDir>';
-    $this->sCompileDir  = '<sCompileDir>';
+        return <<<'EOT'
+O3SHOP_CONF_DBHOST="<dbHost>"
+O3SHOP_CONF_DBPORT="<dbPort>"
+O3SHOP_CONF_DBNAME="<dbName>"
+O3SHOP_CONF_DBUSER="<dbUser>"
+O3SHOP_CONF_DBPWD="<dbPwd>"
+O3SHOP_CONF_SHOPURL="<sShopURL>"
+O3SHOP_CONF_SHOPDIR="<sShopDir>"
+O3SHOP_CONF_COMPILEDIR="<sCompileDir>"
 EOT;
     }
 
     protected function getConfiguredConfigFileContents()
     {
         return <<<'EOT'
-    $this->dbType = 'pdo_mysql';
-    $this->dbHost = 'test_host';
-    $this->dbPort  = 3306;
-    $this->dbName = 'test_db';
-    $this->dbUser = 'test_user';
-    $this->dbPwd  = 'test_password';
-    $this->sShopURL     = 'http://test.url/';
-    $this->sShopDir     = '/var/www/test/dir';
-    $this->sCompileDir  = '/var/www/test/dir/tmp';
+O3SHOP_CONF_DBHOST="test_host"
+O3SHOP_CONF_DBPORT="3306"
+O3SHOP_CONF_DBNAME="test_db"
+O3SHOP_CONF_DBUSER="test_user"
+O3SHOP_CONF_DBPWD="test_password"
+O3SHOP_CONF_SHOPURL="http://test.url/"
+O3SHOP_CONF_SHOPDIR="/var/www/test/dir"
+O3SHOP_CONF_COMPILEDIR="/var/www/test/dir/tmp"
 EOT;
     }
 }
