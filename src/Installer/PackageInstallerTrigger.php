@@ -29,6 +29,8 @@ use OxidEsales\ComposerPlugin\Installer\Package\AbstractPackageInstaller;
 use OxidEsales\ComposerPlugin\Installer\Package\ComponentInstaller;
 use OxidEsales\ComposerPlugin\Installer\Package\ShopPackageInstaller;
 use OxidEsales\ComposerPlugin\Installer\Package\ModulePackageInstaller;
+use OxidEsales\ComposerPlugin\Installer\Package\PublicShopPackageInstaller;
+use OxidEsales\ComposerPlugin\Installer\Package\PublicThemePackageInstaller;
 use OxidEsales\ComposerPlugin\Installer\Package\ThemePackageInstaller;
 use Webmozart\PathUtil\Path;
 
@@ -43,6 +45,17 @@ class PackageInstallerTrigger extends LibraryInstaller
     public const TYPE_THEME_O3 = 'o3shop-theme';
     public const TYPE_DEMODATA = 'oxideshop-demodata';
     public const TYPE_COMPONENT = 'oxideshop-component';
+
+    /** Root composer.json "extra": {"oxideshop": {"layout": "public"}} keeps shop, themes and modules in vendor/. */
+    public const SETTING_LAYOUT = 'layout';
+    public const LAYOUT_PUBLIC = 'public';
+
+    /** @var array Installers replaced in the public layout. */
+    private $publicLayoutInstallers = [
+        self::TYPE_ESHOP => PublicShopPackageInstaller::class,
+        self::TYPE_THEME => PublicThemePackageInstaller::class,
+        self::TYPE_THEME_O3 => PublicThemePackageInstaller::class,
+    ];
 
     /** @var array Available installers for packages. */
     private $installers = [
@@ -130,6 +143,16 @@ class PackageInstallerTrigger extends LibraryInstaller
      */
     protected function createInstaller(PackageInterface $package)
     {
-        return new $this->installers[$package->getType()]($this->io, $this->getShopSourcePath(), $package);
+        $type = $package->getType();
+        if ($this->isPublicLayout() && isset($this->publicLayoutInstallers[$type])) {
+            return new $this->publicLayoutInstallers[$type]($this->io, getcwd(), $package);
+        }
+
+        return new $this->installers[$type]($this->io, $this->getShopSourcePath(), $package);
+    }
+
+    public function isPublicLayout(): bool
+    {
+        return ($this->settings[self::SETTING_LAYOUT] ?? null) === self::LAYOUT_PUBLIC;
     }
 }

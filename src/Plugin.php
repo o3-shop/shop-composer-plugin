@@ -27,6 +27,7 @@ use Composer\Composer;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Installer\PackageEvent;
 use Composer\IO\IOInterface;
+use Composer\Package\PackageInterface;
 use Composer\Plugin\PluginInterface;
 use OxidEsales\ComposerPlugin\Installer\Package\AbstractPackageInstaller;
 use OxidEsales\ComposerPlugin\Installer\PackageInstallerTrigger;
@@ -103,12 +104,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->bootstrapOxidShopComponent();
         $this->generateDefaultProjectConfigurationIfMissing();
 
-        $repo = $this->composer->getRepositoryManager()->getLocalRepository();
-
-        foreach ($repo->getPackages() as $package) {
-            if ($this->packageInstallerTrigger->supports($package->getType())) {
-                $this->packageInstallerTrigger->installPackage($package);
-            }
+        foreach ($this->getShopPackagesShopFirst() as $package) {
+            $this->packageInstallerTrigger->installPackage($package);
         }
     }
 
@@ -118,12 +115,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->bootstrapOxidShopComponent();
         $this->generateDefaultProjectConfigurationIfMissing();
 
-        $repo = $this->composer->getRepositoryManager()->getLocalRepository();
-
-        foreach ($repo->getPackages() as $package) {
-            if ($this->packageInstallerTrigger->supports($package->getType())) {
-                $this->packageInstallerTrigger->updatePackage($package);
-            }
+        foreach ($this->getShopPackagesShopFirst() as $package) {
+            $this->packageInstallerTrigger->updatePackage($package);
         }
     }
 
@@ -145,6 +138,27 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      * Composer autoloads classes needed for its own tasks only. Classes of other packages installed need to be loaded
      * separately.
      */
+    /**
+     * The shop is installed first: in the public layout it creates public/index.php,
+     * which tells the module installer to link modules instead of copying them.
+     *
+     * @return PackageInterface[]
+     */
+    private function getShopPackagesShopFirst(): array
+    {
+        $packages = array_filter(
+            $this->composer->getRepositoryManager()->getLocalRepository()->getPackages(),
+            fn (PackageInterface $package): bool => $this->packageInstallerTrigger->supports($package->getType())
+        );
+        usort(
+            $packages,
+            fn (PackageInterface $a, PackageInterface $b): int =>
+                ($b->getType() === PackageInstallerTrigger::TYPE_ESHOP) <=> ($a->getType() === PackageInstallerTrigger::TYPE_ESHOP)
+        );
+
+        return $packages;
+    }
+
     private function autoloadInstalledPackages(): void
     {
         $vendorDir = $this->composer->getConfig()->get('vendor-dir');
