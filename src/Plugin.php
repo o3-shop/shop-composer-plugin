@@ -27,9 +27,12 @@ use Composer\Composer;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Installer\PackageEvent;
 use Composer\IO\IOInterface;
+use Composer\Package\AliasPackage;
+use Composer\Package\Package;
 use Composer\Package\PackageInterface;
 use Composer\Plugin\PluginInterface;
 use OxidEsales\ComposerPlugin\Installer\Package\AbstractPackageInstaller;
+use OxidEsales\ComposerPlugin\Installer\Package\LegacyModuleAutoloadRewriter;
 use OxidEsales\ComposerPlugin\Installer\PackageInstallerTrigger;
 use OxidEsales\EshopCommunity\Internal\Container\BootstrapContainerFactory;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\Service\ShopStateServiceInterface;
@@ -61,6 +64,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             'post-install-cmd'      => 'installPackages',
             'post-update-cmd'       => 'updatePackages',
             'pre-package-uninstall' => 'uninstallPackage',
+            'pre-autoload-dump'     => 'rewriteLegacyModuleAutoload',
         ];
     }
 
@@ -123,6 +127,32 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     /**
      * @param PackageEvent $event
      */
+    /**
+     * Public layout: classic modules autoload from the legacy copy in source/modules, which does not exist.
+     * Their autoload paths are pointed into the package before composer writes the autoloader.
+     */
+    public function rewriteLegacyModuleAutoload(): void
+    {
+        if (!$this->packageInstallerTrigger->isPublicLayout()) {
+            return;
+        }
+
+        foreach ($this->composer->getRepositoryManager()->getLocalRepository()->getPackages() as $package) {
+            while ($package instanceof AliasPackage) {
+                $package = $package->getAliasOf();
+            }
+            if ($package->getType() !== PackageInstallerTrigger::TYPE_MODULE || !$package instanceof Package) {
+                continue;
+            }
+            $settings = $package->getExtra()[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_ROOT] ?? [];
+            $package->setAutoload(LegacyModuleAutoloadRewriter::rewrite(
+                $package->getAutoload(),
+                $settings[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_TARGET] ?? $package->getName(),
+                $settings[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_SOURCE] ?? ''
+            ));
+        }
+    }
+
     public function uninstallPackage(PackageEvent $event): void
     {
         $this->autoloadInstalledPackages();
