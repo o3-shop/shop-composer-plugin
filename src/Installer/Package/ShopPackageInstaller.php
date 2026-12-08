@@ -36,7 +36,6 @@ class ShopPackageInstaller extends AbstractPackageInstaller
     public const SHOP_SOURCE_DIRECTORY = 'source';
     public const FILE_TO_CHECK_IF_PACKAGE_INSTALLED = 'index.php';
     public const ENVIRONMENT_FILE = '.env';
-    public const SHOP_SOURCE_CONFIGURATION_FILE = 'config.inc.php';
     public const FAVICON_FILE = 'favicon.ico';
     public const OFFLINE_FILE = 'offline.html';
     public const DISTRIBUTION_FILE_EXTENSION_MARK = '.dist';
@@ -106,7 +105,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
      * Interactive runs keep the question. A non-interactive run (CI, deploy
      * scripts, --no-interaction) overwrites: answering the question with its
      * default "N" left source/ on the previous shop version. Project files
-     * (config.inc.php, .env, .htaccess, robots.txt, favicon, offline page,
+     * (.env, .htaccess, robots.txt, favicon, offline page,
      * Setup) are only ever copied when missing. O3SHOP_SKIP_SOURCE_OVERWRITE=1
      * keeps the old behaviour.
      */
@@ -127,7 +126,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
 
         $this->getIO()->write(
             'Non-interactive update: overwriting the shop files in ' . $this->getTargetDirectoryOfShopSource()
-            . ' (config.inc.php, .env, .htaccess and robots.txt are kept). Set '
+            . ' (.env, .htaccess and robots.txt are kept). Set '
             . self::SKIP_SOURCE_OVERWRITE_ENV . '=1 to skip.'
         );
 
@@ -150,7 +149,6 @@ class ShopPackageInstaller extends AbstractPackageInstaller
         $this->copyShopSourceFromPackageToTarget($packagePath);
         $this->copySetupFiles($packagePath);
         $this->copyEnvironmentDistFileWithinTarget($packagePath);
-        $this->copyConfigurationDistFileWithinTarget();
         $this->copyHtaccessFiles($packagePath);
         $this->copyFaviconFile($packagePath);
         $this->copyOfflineFile($packagePath);
@@ -193,17 +191,6 @@ class ShopPackageInstaller extends AbstractPackageInstaller
         $pathToEnvDist   = $pathToEnv . self::DISTRIBUTION_FILE_EXTENSION_MARK;
         $this->copyFileIfIsMissing($envSourcePath, $pathToEnvDist);
         $this->copyFileIfIsMissing($pathToEnvDist, $pathToEnv);
-    }
-
-    /**
-     * Copy shop's configuration file from distribution file.
-     */
-    private function copyConfigurationDistFileWithinTarget()
-    {
-        $pathToConfig       = Path::join($this->getTargetDirectoryOfShopSource(), self::SHOP_SOURCE_CONFIGURATION_FILE);
-        $pathToConfigDist   = $pathToConfig . self::DISTRIBUTION_FILE_EXTENSION_MARK;
-
-        $this->copyFileIfIsMissing($pathToConfigDist, $pathToConfig);
     }
 
     /**
@@ -296,7 +283,8 @@ class ShopPackageInstaller extends AbstractPackageInstaller
         $packageDirectoryOfShopSource = $this->getPackageDirectoryOfShopSource($packagePath);
         $installationDirectoryOfShopSource = $this->getTargetDirectoryOfShopSource();
 
-        $shopConfigFileName = Path::join($installationDirectoryOfShopSource, self::SHOP_SOURCE_CONFIGURATION_FILE);
+        // From shop 2.0 the configuration lives in .env in the project root (o3-shop/o3-shop#304)
+        $shopConfigFileName = Path::join(dirname($installationDirectoryOfShopSource), self::ENVIRONMENT_FILE);
 
         if ($this->isConfigFileNotConfiguredOrMissing($shopConfigFileName)) {
             CopyGlobFilteredFileManager::copy(
