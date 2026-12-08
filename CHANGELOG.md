@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 - Public layout, opt-in with `"extra": {"oxideshop": {"layout": "public"}}` in the root `composer.json`: the shop,
   its themes and modules stay in `vendor/`. The shop installer publishes `public/` (entry points, `.htaccess`, `out/`,
-  `Setup/` while `.env` is unconfigured) and creates `config/`, `var/`, `modules/` and `themes/`; themes and Composer
-  modules are linked, not copied. Classic modules that autoload from `../../../source/modules/` are pointed into
+  `Setup/` while `.env` is unconfigured) and creates `config/` and `var/`; themes and Composer modules are linked
+  (`var/themes`, `var/modules`), not copied. Classic modules that autoload from `../../../source/modules/` are pointed into
   their package. The shop package is installed first. A shop-ce without public layout support is refused.
 
 ### Fixed

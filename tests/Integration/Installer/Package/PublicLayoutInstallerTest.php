@@ -85,11 +85,14 @@ class PublicLayoutInstallerTest extends TestCase
         $this->assertFileExists($this->root . '/public/out/pictures/master/nopic.jpg');
         $this->assertLinksTo('../../vendor/o3-shop/shop-ce/source/out/admin', 'public/out/admin');
         $this->assertFileExists($this->root . '/public/out/admin/src/style.css');
-        $this->assertLinksTo('../vendor/o3-shop/shop-ce/source/Application/views/admin', 'themes/admin');
-        $this->assertLinksTo('../modules', 'public/modules');
+        $this->assertLinksTo('../../vendor/o3-shop/shop-ce/source/Application/views/admin', 'var/themes/admin');
+        $this->assertLinksTo('../var/modules', 'public/modules');
+        $this->assertDirectoryDoesNotExist($this->root . '/modules', 'link farms live in var/');
+        $this->assertDirectoryDoesNotExist($this->root . '/themes');
         $this->assertDirectoryExists($this->root . '/config');
         $this->assertFileDoesNotExist($this->root . '/config/config.inc.php');
         $this->assertFileExists($this->root . '/.env');
+        $this->assertFileDoesNotExist($this->root . '/.env.dist', 'no template copy in the project root');
         $this->assertDirectoryExists($this->root . '/var/log');
         $this->assertDirectoryExists($this->root . '/var/tmp');
         $this->assertDirectoryDoesNotExist($this->root . '/source');
@@ -131,19 +134,19 @@ class PublicLayoutInstallerTest extends TestCase
         $installer->install($this->root . '/vendor/o3-shop/wave-theme');
 
         $this->assertTrue($installer->isInstalled());
-        $this->assertLinksTo('../vendor/o3-shop/wave-theme', 'themes/wave-theme');
+        $this->assertLinksTo('../../vendor/o3-shop/wave-theme', 'var/themes/wave-theme');
         $this->assertLinksTo('../../vendor/o3-shop/wave-theme/out', 'public/out/wave-theme');
         $this->assertFileExists($this->root . '/public/out/wave-theme/wave/src/css/styles.css');
     }
 
     public function testThemeInstallReplacesALegacyCopy(): void
     {
-        $this->write([$this->root . '/themes/wave-theme/theme.php' => '<?php // old copy']);
+        $this->write([$this->root . '/var/themes/wave-theme/theme.php' => '<?php // old copy']);
         $installer = new PublicThemePackageInstaller(new NullIO(), $this->root, new Package('o3-shop/wave-theme', '1.0.0', '1.0.0'));
 
         $installer->install($this->root . '/vendor/o3-shop/wave-theme');
 
-        $this->assertLinksTo('../vendor/o3-shop/wave-theme', 'themes/wave-theme');
+        $this->assertLinksTo('../../vendor/o3-shop/wave-theme', 'var/themes/wave-theme');
     }
 
     public function testShopWithoutPublicLayoutSupportIsRefused(): void

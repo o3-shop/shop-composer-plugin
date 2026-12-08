@@ -27,7 +27,7 @@ use OxidEsales\ComposerPlugin\Utilities\RelativeLink;
 use Webmozart\PathUtil\Path;
 
 /**
- * Public layout: the theme stays in vendor/. themes/<theme> links to the package,
+ * Public layout: the theme stays in vendor/. var/themes/<theme> links to the package,
  * public/out/<theme> links to its assets directory.
  */
 class PublicThemePackageInstaller extends ThemePackageInstaller
@@ -47,6 +47,6 @@ class PublicThemePackageInstaller extends ThemePackageInstaller
 
     protected function formThemeTargetPath()
     {
-        return Path::join($this->getRootDirectory(), 'themes', $this->formThemeDirectoryName($this->getPackage()));
+        return Path::join($this->getRootDirectory(), 'var', 'themes', $this->formThemeDirectoryName($this->getPackage()));
     }
 }

@@ -30,7 +30,7 @@ use Webmozart\PathUtil\Path;
 /**
  * Public layout: the shop stays in vendor/o3-shop/shop-ce. Instead of copying the shop to source/, this installer
  * publishes the docroot public/ (entry points, .htaccess, out/), links the admin theme and its assets,
- * and creates config/ (for bootstrap.custom.php), var/, modules/ and themes/ in the project root.
+ * and creates config/ (for bootstrap.custom.php) and var/ (incl. the link farms var/modules, var/themes).
  */
 class PublicShopPackageInstaller extends ShopPackageInstaller
 {
@@ -74,8 +74,8 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
 
         $fileSystem->mkdir([
             $this->getProjectPath('config'),
-            $this->getProjectPath('modules'),
-            $this->getProjectPath('themes'),
+            $this->getProjectPath('var/modules'),
+            $this->getProjectPath('var/themes'),
             $this->getProjectPath('var/log'),
             $this->getProjectPath('var/tmp'),
             Path::join($public, 'export'),
@@ -106,11 +106,15 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
         RelativeLink::create(Path::join($shopSource, 'out', 'admin'), Path::join($public, 'out', 'admin'));
         RelativeLink::create(
             Path::join($shopSource, 'Application', 'views', 'admin'),
-            $this->getProjectPath('themes/admin')
+            $this->getProjectPath('var/themes/admin')
         );
-        RelativeLink::create($this->getProjectPath('modules'), Path::join($public, 'modules'));
+        RelativeLink::create($this->getProjectPath('var/modules'), Path::join($public, 'modules'));
 
-        $this->copyEnvironmentDistFileWithinTarget($packagePath);
+        // .env straight from the shop's template: no .env.dist copy in the project root
+        $this->copyIfMissing(
+            Path::join($shopSource, self::SHOP_SOURCE_SETUP_DIRECTORY, self::ENVIRONMENT_FILE . self::DISTRIBUTION_FILE_EXTENSION_MARK),
+            $this->getProjectPath(self::ENVIRONMENT_FILE)
+        );
 
         if ($this->isShopNotConfigured()) {
             $fileSystem->copy(
