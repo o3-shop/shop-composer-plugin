@@ -48,7 +48,6 @@ class PublicLayoutInstallerTest extends TestCase
             "$shop/dist/setup/index.php" => '<?php // setup stub',
             "$shop/source/.htaccess" => 'RewriteEngine On',
             "$shop/source/robots.txt" => 'User-agent: *',
-            "$shop/source/config.inc.php.dist" => '<?php // config',
             "$shop/source/Setup/.env.dist" => 'O3SHOP_CONF_DBHOST="<dbHost>"',
             "$shop/source/out/admin/src/style.css" => 'body{}',
             "$shop/source/out/pictures/master/nopic.jpg" => 'jpg',
@@ -83,8 +82,8 @@ class PublicLayoutInstallerTest extends TestCase
         $this->assertFileExists($this->root . '/public/out/admin/src/style.css');
         $this->assertLinksTo('../vendor/o3-shop/shop-ce/source/Application/views/admin', 'themes/admin');
         $this->assertLinksTo('../modules', 'public/modules');
-        $this->assertFileExists($this->root . '/config/config.inc.php');
-        $this->assertFileExists($this->root . '/config/config.inc.php.dist');
+        $this->assertDirectoryExists($this->root . '/config');
+        $this->assertFileDoesNotExist($this->root . '/config/config.inc.php');
         $this->assertFileExists($this->root . '/.env');
         $this->assertDirectoryExists($this->root . '/var/log');
         $this->assertDirectoryExists($this->root . '/var/tmp');
@@ -109,13 +108,13 @@ class PublicLayoutInstallerTest extends TestCase
         $installer = $this->getShopInstaller();
         $installer->install($this->root . '/vendor/o3-shop/shop-ce');
         file_put_contents($this->root . '/public/.htaccess', 'custom');
-        file_put_contents($this->root . '/config/config.inc.php', '<?php // configured');
+        file_put_contents($this->root . '/.env', 'O3SHOP_CONF_DBHOST="db"');
         file_put_contents($this->root . '/public/index.php', 'broken');
 
         $installer->update($this->root . '/vendor/o3-shop/shop-ce');
 
         $this->assertStringEqualsFile($this->root . '/public/.htaccess', 'custom');
-        $this->assertStringEqualsFile($this->root . '/config/config.inc.php', '<?php // configured');
+        $this->assertStringEqualsFile($this->root . '/.env', 'O3SHOP_CONF_DBHOST="db"');
         $this->assertStringEqualsFile($this->root . '/public/index.php', '<?php // stub');
     }
 

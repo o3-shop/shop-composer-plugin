@@ -30,7 +30,7 @@ use Webmozart\PathUtil\Path;
 /**
  * Public layout: the shop stays in vendor/o3-shop/shop-ce. Instead of copying the shop to source/, this installer
  * publishes the docroot public/ (entry points, .htaccess, out/), links the admin theme and its assets,
- * and creates config/, var/, modules/ and themes/ in the project root.
+ * and creates config/ (for bootstrap.custom.php), var/, modules/ and themes/ in the project root.
  */
 class PublicShopPackageInstaller extends ShopPackageInstaller
 {
@@ -97,10 +97,6 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
             $this->getProjectPath('themes/admin')
         );
         RelativeLink::create($this->getProjectPath('modules'), Path::join($public, 'modules'));
-
-        $configDist = $this->getProjectPath('config/config.inc.php.dist');
-        $fileSystem->copy(Path::join($shopSource, 'config.inc.php.dist'), $configDist, true);
-        $this->copyIfMissing($configDist, $this->getProjectPath('config/config.inc.php'));
 
         $this->copyEnvironmentDistFileWithinTarget($packagePath);
 
