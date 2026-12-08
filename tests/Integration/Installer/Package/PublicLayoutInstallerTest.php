@@ -45,10 +45,11 @@ class PublicLayoutInstallerTest extends TestCase
         $this->write([
             "$shop/dist/public/index.php" => '<?php // stub',
             "$shop/dist/public/admin/index.php" => '<?php // admin stub',
+            "$shop/dist/setup/index.php" => '<?php // setup stub',
             "$shop/source/.htaccess" => 'RewriteEngine On',
             "$shop/source/robots.txt" => 'User-agent: *',
             "$shop/source/config.inc.php.dist" => '<?php // config',
-            "$shop/source/Setup/.env.dist" => 'O3SHOP_CONF_DBHOST=',
+            "$shop/source/Setup/.env.dist" => 'O3SHOP_CONF_DBHOST="<dbHost>"',
             "$shop/source/out/admin/src/style.css" => 'body{}',
             "$shop/source/out/pictures/master/nopic.jpg" => 'jpg',
             "$shop/source/Application/views/admin/tpl/start.tpl" => 'tpl',
@@ -88,6 +89,19 @@ class PublicLayoutInstallerTest extends TestCase
         $this->assertDirectoryExists($this->root . '/var/log');
         $this->assertDirectoryExists($this->root . '/var/tmp');
         $this->assertDirectoryDoesNotExist($this->root . '/source');
+        $this->assertFileExists($this->root . '/public/Setup/index.php', 'unconfigured shop gets the setup wizard');
+    }
+
+    public function testConfiguredShopDoesNotGetTheSetupWizardBack(): void
+    {
+        $installer = $this->getShopInstaller();
+        $installer->install($this->root . '/vendor/o3-shop/shop-ce');
+        file_put_contents($this->root . '/.env', 'O3SHOP_CONF_DBHOST="db"');
+        (new Filesystem())->remove($this->root . '/public/Setup');
+
+        $installer->update($this->root . '/vendor/o3-shop/shop-ce');
+
+        $this->assertFileDoesNotExist($this->root . '/public/Setup/index.php');
     }
 
     public function testShopUpdateKeepsCustomisedFilesAndRefreshesEntryPoints(): void

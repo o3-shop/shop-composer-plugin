@@ -102,6 +102,24 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
         $this->copyIfMissing($configDist, $this->getProjectPath('config/config.inc.php'));
 
         $this->copyEnvironmentDistFileWithinTarget($packagePath);
+
+        if ($this->isShopNotConfigured()) {
+            $fileSystem->copy(
+                Path::join($packagePath, 'dist', 'setup', 'index.php'),
+                Path::join($public, self::SHOP_SOURCE_SETUP_DIRECTORY, 'index.php'),
+                true
+            );
+        }
+    }
+
+    /**
+     * The setup wizard writes the database and paths into .env; until then .env holds placeholders.
+     */
+    private function isShopNotConfigured(): bool
+    {
+        $environmentFile = $this->getProjectPath(self::ENVIRONMENT_FILE);
+
+        return !is_file($environmentFile) || str_contains((string) file_get_contents($environmentFile), '<dbHost>');
     }
 
     private function copyIfMissing(string $source, string $target): void
