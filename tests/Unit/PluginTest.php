@@ -45,6 +45,19 @@ class PluginTest extends TestCase
         $this->generateDefaultProjectConfigurationIfMissing($plugin);
     }
 
+    /**
+     * While the plugin updates itself, PackageInstallerTrigger is still the previous version's class. Plugin may
+     * only read its constants that every 2.x release has (v2.0.0-beta1), otherwise: "Undefined constant".
+     */
+    public function testPluginOnlyUsesTriggerConstantsOfEarlierReleases(): void
+    {
+        $sinceBeta1 = ['TYPE_ESHOP', 'TYPE_MODULE', 'TYPE_THEME', 'TYPE_THEME_O3', 'TYPE_DEMODATA', 'TYPE_COMPONENT'];
+        $plugin = (string) file_get_contents(__DIR__ . '/../../src/Plugin.php');
+        preg_match_all('/PackageInstallerTrigger::([A-Z_]+)/', $plugin, $used);
+
+        $this->assertSame([], array_values(array_diff(array_unique($used[1]), $sinceBeta1)));
+    }
+
     private function makeComposer(string $vendorDir): Composer
     {
         $config = new Config(false);

@@ -182,7 +182,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
     /**
      * Copy shop's configuration file from distribution file.
      */
-    private function copyEnvironmentDistFileWithinTarget($packagePath)
+    protected function copyEnvironmentDistFileWithinTarget($packagePath)
     {
         $packageDirectoryOfShopSource = $this->getPackageDirectoryOfShopSource($packagePath);
         $setupPath = Path::join($packageDirectoryOfShopSource, self::SHOP_SOURCE_SETUP_DIRECTORY);

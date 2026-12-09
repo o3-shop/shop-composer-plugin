@@ -27,8 +27,12 @@ use Composer\Composer;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Installer\PackageEvent;
 use Composer\IO\IOInterface;
+use Composer\Package\AliasPackage;
+use Composer\Package\Package;
+use Composer\Package\PackageInterface;
 use Composer\Plugin\PluginInterface;
 use OxidEsales\ComposerPlugin\Installer\Package\AbstractPackageInstaller;
+use OxidEsales\ComposerPlugin\Installer\Package\LegacyModuleAutoloadRewriter;
 use OxidEsales\ComposerPlugin\Installer\PackageInstallerTrigger;
 use OxidEsales\EshopCommunity\Internal\Container\BootstrapContainerFactory;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\Service\ShopStateServiceInterface;
@@ -60,6 +64,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             'post-install-cmd'      => 'installPackages',
             'post-update-cmd'       => 'updatePackages',
             'pre-package-uninstall' => 'uninstallPackage',
+            'pre-autoload-dump'     => 'rewriteLegacyModuleAutoload',
         ];
     }
 
@@ -103,12 +108,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->bootstrapOxidShopComponent();
         $this->generateDefaultProjectConfigurationIfMissing();
 
-        $repo = $this->composer->getRepositoryManager()->getLocalRepository();
-
-        foreach ($repo->getPackages() as $package) {
-            if ($this->packageInstallerTrigger->supports($package->getType())) {
-                $this->packageInstallerTrigger->installPackage($package);
-            }
+        foreach ($this->getShopPackagesShopFirst() as $package) {
+            $this->packageInstallerTrigger->installPackage($package);
         }
     }
 
@@ -118,18 +119,43 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $this->bootstrapOxidShopComponent();
         $this->generateDefaultProjectConfigurationIfMissing();
 
-        $repo = $this->composer->getRepositoryManager()->getLocalRepository();
-
-        foreach ($repo->getPackages() as $package) {
-            if ($this->packageInstallerTrigger->supports($package->getType())) {
-                $this->packageInstallerTrigger->updatePackage($package);
-            }
+        foreach ($this->getShopPackagesShopFirst() as $package) {
+            $this->packageInstallerTrigger->updatePackage($package);
         }
     }
 
     /**
      * @param PackageEvent $event
      */
+    /**
+     * Public layout: classic modules autoload from the legacy copy in source/modules, which does not exist.
+     * Their autoload paths are pointed into the package before composer writes the autoloader.
+     */
+    public function rewriteLegacyModuleAutoload(): void
+    {
+        // literals, not PackageInstallerTrigger constants: while the plugin updates itself the previous
+        // version's PackageInstallerTrigger class is already loaded and lacks them (beta1: "Undefined constant")
+        $settings = $this->composer->getPackage()->getExtra()[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_ROOT] ?? [];
+        if (($settings['layout'] ?? null) !== 'public') {
+            return;
+        }
+
+        foreach ($this->composer->getRepositoryManager()->getLocalRepository()->getPackages() as $package) {
+            while ($package instanceof AliasPackage) {
+                $package = $package->getAliasOf();
+            }
+            if ($package->getType() !== PackageInstallerTrigger::TYPE_MODULE || !$package instanceof Package) {
+                continue;
+            }
+            $settings = $package->getExtra()[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_ROOT] ?? [];
+            $package->setAutoload(LegacyModuleAutoloadRewriter::rewrite(
+                $package->getAutoload(),
+                $settings[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_TARGET] ?? $package->getName(),
+                $settings[AbstractPackageInstaller::EXTRA_PARAMETER_KEY_SOURCE] ?? ''
+            ));
+        }
+    }
+
     public function uninstallPackage(PackageEvent $event): void
     {
         $this->autoloadInstalledPackages();
@@ -145,6 +171,27 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      * Composer autoloads classes needed for its own tasks only. Classes of other packages installed need to be loaded
      * separately.
      */
+    /**
+     * The shop is installed first: in the public layout it creates public/index.php,
+     * which tells the module installer to link modules instead of copying them.
+     *
+     * @return PackageInterface[]
+     */
+    private function getShopPackagesShopFirst(): array
+    {
+        $packages = array_filter(
+            $this->composer->getRepositoryManager()->getLocalRepository()->getPackages(),
+            fn (PackageInterface $package): bool => $this->packageInstallerTrigger->supports($package->getType())
+        );
+        usort(
+            $packages,
+            fn (PackageInterface $a, PackageInterface $b): int =>
+                ($b->getType() === PackageInstallerTrigger::TYPE_ESHOP) <=> ($a->getType() === PackageInstallerTrigger::TYPE_ESHOP)
+        );
+
+        return $packages;
+    }
+
     private function autoloadInstalledPackages(): void
     {
         $vendorDir = $this->composer->getConfig()->get('vendor-dir');
