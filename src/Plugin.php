@@ -34,6 +34,7 @@ use Composer\Plugin\PluginInterface;
 use OxidEsales\ComposerPlugin\Installer\Package\AbstractPackageInstaller;
 use OxidEsales\ComposerPlugin\Installer\Package\LegacyModuleAutoloadRewriter;
 use OxidEsales\ComposerPlugin\Installer\PackageInstallerTrigger;
+use OxidEsales\ComposerPlugin\Utilities\ProjectConfigurationFailure;
 use OxidEsales\EshopCommunity\Internal\Container\BootstrapContainerFactory;
 use OxidEsales\EshopCommunity\Internal\Framework\DIContainer\Service\ShopStateServiceInterface;
 use OxidEsales\Facts\Facts;
@@ -105,8 +106,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     public function installPackages(): void
     {
         $this->autoloadInstalledPackages();
-        $this->bootstrapOxidShopComponent();
+        // before the in-process bootstrap: the subprocess boots the shop too, so a broken project file
+        // (config/bootstrap.custom.php) is reported readably instead of killing composer itself
         $this->generateDefaultProjectConfigurationIfMissing();
+        $this->bootstrapOxidShopComponent();
 
         foreach ($this->getShopPackagesShopFirst() as $package) {
             $this->packageInstallerTrigger->installPackage($package);
@@ -116,8 +119,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     public function updatePackages(): void
     {
         $this->autoloadInstalledPackages();
-        $this->bootstrapOxidShopComponent();
+        // before the in-process bootstrap: the subprocess boots the shop too, so a broken project file
+        // (config/bootstrap.custom.php) is reported readably instead of killing composer itself
         $this->generateDefaultProjectConfigurationIfMissing();
+        $this->bootstrapOxidShopComponent();
 
         foreach ($this->getShopPackagesShopFirst() as $package) {
             $this->packageInstallerTrigger->updatePackage($package);
@@ -242,7 +247,12 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
         if (!$process->isSuccessful()) {
             throw new \RuntimeException(
-                'Generating the default project configuration failed (exit code ' . $process->getExitCode() . ').'
+                ProjectConfigurationFailure::message(
+                    (int) $process->getExitCode(),
+                    $process->getOutput() . $process->getErrorOutput(),
+                    $this->composer->getConfig()->get('vendor-dir')
+                ),
+                (int) $process->getExitCode()
             );
         }
     }

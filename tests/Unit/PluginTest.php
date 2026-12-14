@@ -58,6 +58,38 @@ class PluginTest extends TestCase
         $this->assertSame([], array_values(array_diff(array_unique($used[1]), $sinceBeta1)));
     }
 
+    /**
+     * Shop bootstrap includes the project's config/bootstrap.custom.php; run in composer's own process, a broken one
+     * kills composer. The subprocess (readable error) has to come first.
+     */
+    public function testProjectConfigurationSubprocessRunsBeforeInProcessBootstrap(): void
+    {
+        $plugin = (string) file_get_contents(__DIR__ . '/../../src/Plugin.php');
+        foreach (['installPackages', 'updatePackages'] as $method) {
+            preg_match('/function ' . $method . '\(\): void\s*\{(.*?)\n    \}/s', $plugin, $body);
+            $this->assertLessThan(
+                strpos($body[1], 'bootstrapOxidShopComponent()'),
+                strpos($body[1], 'generateDefaultProjectConfigurationIfMissing()'),
+                $method
+            );
+        }
+    }
+
+    public function testFailureKeepsExitCodeAndExplainsSteps(): void
+    {
+        $plugin = new Plugin();
+        $plugin->activate($this->makeComposer('/does/not/exist'), new NullIO());
+
+        try {
+            $this->generateDefaultProjectConfigurationIfMissing($plugin);
+            $this->fail('Expected exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(1, $e->getCode());
+            $this->assertStringContainsString('(exit code 1)', $e->getMessage());
+            $this->assertStringContainsString('safe to rerun: composer install', $e->getMessage());
+        }
+    }
+
     private function makeComposer(string $vendorDir): Composer
     {
         $config = new Config(false);

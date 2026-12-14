@@ -3,3 +3,4 @@ composer.lock
 vendor/
 .worktrees/
 .DS_Store
+tests/.phpunit.result.cache
