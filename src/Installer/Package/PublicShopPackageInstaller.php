@@ -116,6 +116,8 @@ class PublicShopPackageInstaller extends ShopPackageInstaller
             $this->getProjectPath(self::ENVIRONMENT_FILE)
         );
 
+        $this->copyConsoleEntryPoint($packagePath, $this->getProjectPath(''));
+
         if ($this->isShopNotConfigured()) {
             $fileSystem->copy(
                 Path::join($packagePath, 'dist', 'setup', 'index.php'),

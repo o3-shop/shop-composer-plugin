@@ -36,6 +36,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
     public const SHOP_SOURCE_DIRECTORY = 'source';
     public const FILE_TO_CHECK_IF_PACKAGE_INSTALLED = 'index.php';
     public const ENVIRONMENT_FILE = '.env';
+    public const CONSOLE_FILE = 'o3';
     public const FAVICON_FILE = 'favicon.ico';
     public const OFFLINE_FILE = 'offline.html';
     public const DISTRIBUTION_FILE_EXTENSION_MARK = '.dist';
@@ -153,6 +154,7 @@ class ShopPackageInstaller extends AbstractPackageInstaller
         $this->copyFaviconFile($packagePath);
         $this->copyOfflineFile($packagePath);
         $this->copyRobotsExclusionFiles($packagePath);
+        $this->copyConsoleEntryPoint($packagePath, getcwd());
     }
 
     /**
@@ -191,6 +193,21 @@ class ShopPackageInstaller extends AbstractPackageInstaller
         $pathToEnvDist   = $pathToEnv . self::DISTRIBUTION_FILE_EXTENSION_MARK;
         $this->copyFileIfIsMissing($envSourcePath, $pathToEnvDist);
         $this->copyFileIfIsMissing($pathToEnvDist, $pathToEnv);
+    }
+
+    /**
+     * Copy the shop's console entry point (`o3`) to the project root once and make it executable.
+     * Older shop versions do not ship it.
+     */
+    protected function copyConsoleEntryPoint(string $packagePath, string $projectRoot): void
+    {
+        $source = Path::join($packagePath, self::CONSOLE_FILE);
+        $target = Path::join($projectRoot, self::CONSOLE_FILE);
+
+        if (is_file($source) && !file_exists($target)) {
+            copy($source, $target);
+            chmod($target, 0755);
+        }
     }
 
     /**
