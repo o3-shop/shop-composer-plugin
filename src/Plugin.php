@@ -106,8 +106,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     public function installPackages(): void
     {
         $this->autoloadInstalledPackages();
-        $this->bootstrapOxidShopComponent();
+        // before the in-process bootstrap: the subprocess boots the shop too, so a broken project file
+        // (config/bootstrap.custom.php) is reported readably instead of killing composer itself
         $this->generateDefaultProjectConfigurationIfMissing();
+        $this->bootstrapOxidShopComponent();
 
         foreach ($this->getShopPackagesShopFirst() as $package) {
             $this->packageInstallerTrigger->installPackage($package);
@@ -117,8 +119,10 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     public function updatePackages(): void
     {
         $this->autoloadInstalledPackages();
-        $this->bootstrapOxidShopComponent();
+        // before the in-process bootstrap: the subprocess boots the shop too, so a broken project file
+        // (config/bootstrap.custom.php) is reported readably instead of killing composer itself
         $this->generateDefaultProjectConfigurationIfMissing();
+        $this->bootstrapOxidShopComponent();
 
         foreach ($this->getShopPackagesShopFirst() as $package) {
             $this->packageInstallerTrigger->updatePackage($package);
