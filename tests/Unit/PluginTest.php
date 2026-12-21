@@ -60,19 +60,34 @@ class PluginTest extends TestCase
 
     /**
      * Shop bootstrap includes the project's config/bootstrap.custom.php; run in composer's own process, a broken one
-     * kills composer. The subprocess (readable error) has to come first.
+     * kills composer. The subprocess (readable error) has to come first: when it fails, the in-process bootstrap
+     * (which would break differently here) must not have run yet.
+     *
+     * @dataProvider installAndUpdateProvider
      */
-    public function testProjectConfigurationSubprocessRunsBeforeInProcessBootstrap(): void
+    public function testProjectConfigurationSubprocessRunsBeforeInProcessBootstrap(string $method): void
     {
-        $plugin = (string) file_get_contents(__DIR__ . '/../../src/Plugin.php');
-        foreach (['installPackages', 'updatePackages'] as $method) {
-            preg_match('/function ' . $method . '\(\): void\s*\{(.*?)\n    \}/s', $plugin, $body);
-            $this->assertLessThan(
-                strpos($body[1], 'bootstrapOxidShopComponent()'),
-                strpos($body[1], 'generateDefaultProjectConfigurationIfMissing()'),
-                $method
-            );
+        $vendorDir = sys_get_temp_dir() . '/composer-plugin-test-' . uniqid();
+        mkdir($vendorDir);
+        file_put_contents($vendorDir . '/autoload.php', '<?php');
+
+        try {
+            $plugin = new Plugin();
+            $plugin->activate($this->makeComposer($vendorDir), new NullIO());
+
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('Generating the default project configuration failed');
+
+            $plugin->$method();
+        } finally {
+            unlink($vendorDir . '/autoload.php');
+            rmdir($vendorDir);
         }
+    }
+
+    public function installAndUpdateProvider(): array
+    {
+        return [['installPackages'], ['updatePackages']];
     }
 
     public function testFailureKeepsExitCodeAndExplainsSteps(): void
