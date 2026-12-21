@@ -58,6 +58,53 @@ class PluginTest extends TestCase
         $this->assertSame([], array_values(array_diff(array_unique($used[1]), $sinceBeta1)));
     }
 
+    /**
+     * Shop bootstrap includes the project's config/bootstrap.custom.php; run in composer's own process, a broken one
+     * kills composer. The subprocess (readable error) has to come first: when it fails, the in-process bootstrap
+     * (which would break differently here) must not have run yet.
+     *
+     * @dataProvider installAndUpdateProvider
+     */
+    public function testProjectConfigurationSubprocessRunsBeforeInProcessBootstrap(string $method): void
+    {
+        $vendorDir = sys_get_temp_dir() . '/composer-plugin-test-' . uniqid();
+        mkdir($vendorDir);
+        file_put_contents($vendorDir . '/autoload.php', '<?php');
+
+        try {
+            $plugin = new Plugin();
+            $plugin->activate($this->makeComposer($vendorDir), new NullIO());
+
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('Generating the default project configuration failed');
+
+            $plugin->$method();
+        } finally {
+            unlink($vendorDir . '/autoload.php');
+            rmdir($vendorDir);
+        }
+    }
+
+    public function installAndUpdateProvider(): array
+    {
+        return [['installPackages'], ['updatePackages']];
+    }
+
+    public function testFailureKeepsExitCodeAndExplainsSteps(): void
+    {
+        $plugin = new Plugin();
+        $plugin->activate($this->makeComposer('/does/not/exist'), new NullIO());
+
+        try {
+            $this->generateDefaultProjectConfigurationIfMissing($plugin);
+            $this->fail('Expected exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(1, $e->getCode());
+            $this->assertStringContainsString('(exit code 1)', $e->getMessage());
+            $this->assertStringContainsString('safe to rerun your composer command', $e->getMessage());
+        }
+    }
+
     private function makeComposer(string $vendorDir): Composer
     {
         $config = new Config(false);
