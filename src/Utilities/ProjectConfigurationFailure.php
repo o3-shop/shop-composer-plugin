@@ -57,7 +57,7 @@ class ProjectConfigurationFailure
             . "\nAlready done: packages downloaded and autoloader generated."
             . "\nNot done yet: shop package install/update (publishing public/, linking admin theme),"
             . ' linking modules and themes, default project configuration.'
-            . "\nAfter fixing the cause it is safe to rerun: composer install";
+            . "\nAfter fixing the cause it is safe to rerun your composer command";
     }
 
     /**
@@ -87,6 +87,6 @@ class ProjectConfigurationFailure
             $real = $dir === false ? $path : $dir . '/' . basename($path);
         }
 
-        return rtrim($real, '/');
+        return rtrim(str_replace('\\', '/', $real), '/');
     }
 }

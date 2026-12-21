@@ -86,7 +86,7 @@ class PluginTest extends TestCase
         } catch (\RuntimeException $e) {
             $this->assertSame(1, $e->getCode());
             $this->assertStringContainsString('(exit code 1)', $e->getMessage());
-            $this->assertStringContainsString('safe to rerun: composer install', $e->getMessage());
+            $this->assertStringContainsString('safe to rerun your composer command', $e->getMessage());
         }
     }
 

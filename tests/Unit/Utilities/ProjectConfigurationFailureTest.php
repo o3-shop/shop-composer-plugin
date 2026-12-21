@@ -39,7 +39,7 @@ class ProjectConfigurationFailureTest extends TestCase
         $this->assertStringContainsString('/var/www/html/config/bootstrap.custom.php:68', $message);
         $this->assertStringContainsString("your project's own file (config/bootstrap.custom.php)", $message);
         $this->assertStringContainsString('Not done yet: shop package install/update', $message);
-        $this->assertStringContainsString('safe to rerun: composer install', $message);
+        $this->assertStringContainsString('safe to rerun your composer command', $message);
     }
 
     public function testUncaughtExceptionLocationIsParsed(): void
@@ -83,7 +83,7 @@ class ProjectConfigurationFailureTest extends TestCase
             . "\nAlready done: packages downloaded and autoloader generated."
             . "\nNot done yet: shop package install/update (publishing public/, linking admin theme),"
             . " linking modules and themes, default project configuration."
-            . "\nAfter fixing the cause it is safe to rerun: composer install",
+            . "\nAfter fixing the cause it is safe to rerun your composer command",
             ProjectConfigurationFailure::message(255, $output, '/app/vendor')
         );
     }
